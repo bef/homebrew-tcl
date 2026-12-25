@@ -3,9 +3,9 @@ class Mtcl < Formula
   homepage "https://github.com/bef/mtcl"
   # No releases yet: a commit of the branch mtcl, the version is Tcl's patch
   # level and the date of the commit.
-  url "https://github.com/bef/mtcl/archive/1041474eae29416bcdbb88110ae53c85c9def683.tar.gz"
-  version "9.1.1.20261224"
-  sha256 "00adc38e9a2c96f836e8fee9a8e3d96d0524eda2c2e9f93855aca213d3de514d"
+  url "https://github.com/bef/mtcl/archive/df584bbf06ae0b2c64a8771b616356157d2cc720.tar.gz"
+  version "9.1.1.20261225"
+  sha256 "19119ddec451f745c760e935aff09b5692a5f1d0cf1c99e6a76afeb5d430ef68"
   license "TCL"
   head "https://github.com/bef/mtcl.git", branch: "mtcl"
 
