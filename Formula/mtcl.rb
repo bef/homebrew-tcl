@@ -26,7 +26,10 @@ class Mtcl < Formula
     ENV["MTCL_CONFIG_PATH"] = buildpath/"brew-conf"
     ENV["MTCL_BUILD_ROOT"] = buildpath
     # Look for packages where other formulae install them, as tcl-tk does.
-    ENV["TCL_PACKAGE_PATH"] = "#{HOMEBREW_PREFIX}/lib"
+    # lib/mtcl is for packages that only mtcl should see (tcllib-mtcl); of
+    # two packages with the same version, the one in the first directory wins.
+    package_path = %w[lib/mtcl/slim lib/mtcl lib].map { |dir| "#{HOMEBREW_PREFIX}/#{dir}" }
+    ENV["TCL_PACKAGE_PATH"] = package_path.join(":")
 
     begin
       system "mtcl/tools/install.sh", "-p", "homebrew", "-j", ENV.make_jobs.to_s
@@ -35,7 +38,15 @@ class Mtcl < Formula
       logs.install Dir["build-homebrew-host/*.log"]
     end
 
-    bin.install_symlink libexec/"bin/tclsh9.1" => "mtclsh"
+    # Extensions built against mtcl must not depend on its version's directory.
+    inreplace [libexec/"lib/tclConfig.sh", libexec/"lib/pkgconfig/tcl.pc"], libexec, opt_libexec
+
+    # Not a symlink: Tcl would search the lib directory beside it, Homebrew's,
+    # before the directories above.
+    (bin/"mtclsh").write <<~SH
+      #!/bin/sh
+      exec "#{libexec}/bin/tclsh9.1" "$@"
+    SH
     man1.install_symlink libexec/"share/man/man1/tclsh.1" => "mtclsh.1"
   end
 
@@ -50,7 +61,7 @@ class Mtcl < Formula
   test do
     (testpath/"test.tcl").write <<~TCL
       puts [package vsatisfies [info patchlevel] 9.1]
-      puts [expr {"#{HOMEBREW_PREFIX}/lib" in $auto_path}]
+      puts [lrange $auto_path end-2 end]
       oo::class create C { method m {} { return oo } }
       puts [[C new] m]
       puts [clock format 0 -gmt 1 -format %Y-%m-%d]
@@ -64,7 +75,7 @@ class Mtcl < Formula
     TCL
     assert_equal <<~EOS, shell_output("#{bin}/mtclsh test.tcl")
       1
-      1
+      #{HOMEBREW_PREFIX}/lib/mtcl/slim #{HOMEBREW_PREFIX}/lib/mtcl #{HOMEBREW_PREFIX}/lib
       oo
       1970-01-01
       bb
